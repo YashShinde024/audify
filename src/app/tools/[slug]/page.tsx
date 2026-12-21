@@ -26,6 +26,8 @@ interface ToolPageProps {
   }>;
 }
 
+export const dynamicParams = false;
+
 export async function generateStaticParams() {
   return getAllToolSlugs().map((slug) => ({ slug }));
 }

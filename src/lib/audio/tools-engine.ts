@@ -13,7 +13,7 @@ import {
 } from "./dsp-utils";
 import { renderProcessedAudio, type ProcessedAudioResult } from "./renderer";
 import type { EffectValue } from "@/types/preset";
-import { encodeWav, encodeAiff, encodeMp3 } from "./encoders";
+import { encodeWav, encodeAiff } from "./wav-aiff-encoders";
 import { formatExportFilename } from "./export-filename";
 import { getAudioContext } from "./decoding";
 import { detectAudioBpm } from "./analysis";
@@ -346,12 +346,12 @@ export function inspectAudioMetadata(
 /**
  * Encodes an AudioBuffer according to requested format and settings
  */
-export function encodeBufferToBlob(
+export async function encodeBufferToBlob(
   buffer: AudioBuffer,
   format: "wav" | "mp3" | "aiff",
   bitDepth: 16 | 24 | 32 = 16,
   mp3Bitrate: 128 | 192 | 256 | 320 = 320
-): { blob: Blob; url: string; format: string } {
+): Promise<{ blob: Blob; url: string; format: string }> {
   let blob: Blob;
   if (format === "mp3") {
     // MP3 supports 32, 44.1, 48 kHz
@@ -368,6 +368,7 @@ export function encodeBufferToBlob(
         inputBuf.getChannelData(c).set(resampled[c]);
       }
     }
+    const { encodeMp3 } = await import("./encoders");
     blob = encodeMp3(inputBuf, mp3Bitrate);
   } else if (format === "aiff") {
     blob = encodeAiff(buffer, bitDepth === 32 ? 24 : bitDepth);
@@ -437,7 +438,7 @@ export async function executeToolTask(
     checkCancel();
     onProgress?.(70, `Encoding merged master to ${format.toUpperCase()}...`);
 
-    const { blob, url } = encodeBufferToBlob(
+    const { blob, url } = await encodeBufferToBlob(
       mergedBuffer,
       format,
       16,
@@ -499,7 +500,7 @@ export async function executeToolTask(
       const pct = Math.round(30 + ((i + 1) / rawSegments.length) * 65);
       onProgress?.(pct, `Encoding segment ${i + 1} of ${rawSegments.length}...`);
 
-      const { blob, url } = encodeBufferToBlob(seg.buffer, format, 16);
+      const { blob, url } = await encodeBufferToBlob(seg.buffer, format, 16);
       results.push({
         id: `seg-${i + 1}`,
         name: formatExportFilename({

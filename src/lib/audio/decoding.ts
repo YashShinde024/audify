@@ -39,7 +39,7 @@ export async function decodeAudioFile(file: File, peakBuckets = 72): Promise<Dec
   }
 
   const arrayBuffer = await file.arrayBuffer();
-  const decodedBuffer = await audioCtx.decodeAudioData(arrayBuffer.slice(0));
+  const decodedBuffer = await audioCtx.decodeAudioData(arrayBuffer);
 
   // Compute real normalized peaks from channel 0
   const channelData = decodedBuffer.getChannelData(0);

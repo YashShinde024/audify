@@ -78,8 +78,6 @@ export const viewport: Viewport = {
   ],
 };
 
-import { cookies } from "next/headers";
-
 const ROOT_JSON_LD = {
   "@context": "https://schema.org",
   "@graph": [
@@ -155,17 +153,12 @@ const ROOT_JSON_LD = {
   ],
 };
 
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const cookieStore = await cookies();
-  const themeCookie = cookieStore.get("audify-theme")?.value;
-  // Default to "dark" for DAW native experience unless explicitly saved as "light"
-  const initialTheme: "light" | "dark" = themeCookie === "light" ? "light" : "dark";
-
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${sora.variable} ${manrope.variable} ${ibmPlexMono.variable} font-sans h-full antialiased ${initialTheme === "dark" ? "dark" : ""}`}
+      className={`${sora.variable} ${manrope.variable} ${ibmPlexMono.variable} font-sans h-full antialiased dark`}
     >
       <head>
         {/* Pre-hydration theme: paints the correct `dark` class before first
@@ -173,7 +166,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             resolveInitialTheme() in theme-provider.tsx. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem("audify-theme")||localStorage.getItem("audiomorph-theme")||localStorage.getItem("svaraya-theme");if(!t){t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}if(t==="dark"){document.documentElement.classList.add("dark")}else{document.documentElement.classList.remove("dark")}document.cookie="audify-theme="+t+"; path=/; max-age=31536000; SameSite=Lax";}catch(e){}})()`,
+            __html: `(function(){try{var k=["audify-theme","audiomorph-theme","svaraya-theme"],t=null;for(var i=0;i<k.length;i++){var v=localStorage.getItem(k[i]);if(v==="dark"||v==="light"){t=v;break;}}if(!t){t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}document.documentElement.classList.toggle("dark",t==="dark");document.documentElement.style.colorScheme=t;}catch(e){}})()`,
           }}
         />
         <script
@@ -185,7 +178,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         suppressHydrationWarning
         className="min-h-full bg-canvas text-fg antialiased transition-colors duration-200"
       >
-        <ThemeProvider initialTheme={initialTheme}>
+        <ThemeProvider>
           <StudioShell>{children}</StudioShell>
           <ToastProvider />
         </ThemeProvider>
