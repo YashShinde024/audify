@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import type { ToolDefinition, ToolSettingValue } from "@/config/tools-registry";
 import { ToolUploader, type LoadedAudioFile } from "./tool-uploader";
 import { ToolSettings } from "./tool-settings";
@@ -41,6 +41,17 @@ interface ToolWorkspaceProps {
 
 type WorkspaceState = "idle" | "ready" | "processing" | "completed";
 
+function revokeToolResultUrls(res: ToolExecutionResult | null) {
+  if (!res) return;
+  if (res.kind === "single" && res.result.url) {
+    URL.revokeObjectURL(res.result.url);
+  } else if (res.kind === "split") {
+    for (const seg of res.segments) {
+      if (seg.url) URL.revokeObjectURL(seg.url);
+    }
+  }
+}
+
 export function ToolWorkspace({ tool }: ToolWorkspaceProps) {
   const [files, setFiles] = useState<LoadedAudioFile[]>([]);
   const [settings, setSettings] = useState<Record<string, ToolSettingValue>>(() => {
@@ -59,6 +70,18 @@ export function ToolWorkspace({ tool }: ToolWorkspaceProps) {
   const [copiedJson, setCopiedJson] = useState(false);
 
   const isCancelledRef = useRef(false);
+  const latestResultRef = useRef<ToolExecutionResult | null>(null);
+
+  useEffect(() => {
+    latestResultRef.current = result;
+  }, [result]);
+
+  // Revoke any generated blob URLs on unmount to release browser memory
+  useEffect(() => {
+    return () => {
+      revokeToolResultUrls(latestResultRef.current);
+    };
+  }, []);
 
   // Derived state: no files => idle; files present with idle state => ready.
   const displayState: WorkspaceState =
@@ -113,6 +136,7 @@ export function ToolWorkspace({ tool }: ToolWorkspaceProps) {
         () => isCancelledRef.current
       );
 
+      revokeToolResultUrls(result);
       setResult(res);
       setState("completed");
       void playCompletionSound("tool-" + tool.slug + "-" + Date.now());
@@ -136,6 +160,7 @@ export function ToolWorkspace({ tool }: ToolWorkspaceProps) {
   };
 
   const handleStartOver = () => {
+    revokeToolResultUrls(result);
     setFiles([]);
     setResult(null);
     setState("idle");

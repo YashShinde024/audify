@@ -38,7 +38,7 @@ import {
   resampleChannels,
   sanitizeChannels,
 } from "./dsp-utils";
-import { encodeAiff, encodeMp3, encodeWav } from "./encoders";
+import { encodeAiff, encodeWav } from "./wav-aiff-encoders";
 import { formatExportFilename } from "./export-filename";
 
 export interface ProcessedAudioResult {
@@ -121,6 +121,9 @@ function mulberry32(seed: number): () => number {
  * - total energy normalised to 1, so `convolver.normalize = false` keeps the
  *   wet level predictable across room sizes
  */
+const IMPULSE_RESPONSE_CACHE = new Map<string, [Float32Array, Float32Array]>();
+const MAX_CACHED_IRS = 8;
+
 export function createImpulseResponse(
   ctx: BaseAudioContext,
   durationSeconds: number,
@@ -128,13 +131,23 @@ export function createImpulseResponse(
 ): AudioBuffer {
   const sampleRate = ctx.sampleRate;
   const seconds = clampNumber(durationSeconds, 0.2, 12);
+  const clampedDamping = clampNumber(damping, 0, 1);
   const length = Math.max(1, Math.floor(sampleRate * seconds));
+  const cacheKey = `${sampleRate}:${length}:${clampedDamping.toFixed(3)}`;
+
   const impulse = ctx.createBuffer(2, length, sampleRate);
+  const cached = IMPULSE_RESPONSE_CACHE.get(cacheKey);
+  if (cached) {
+    impulse.getChannelData(0).set(cached[0]);
+    impulse.getChannelData(1).set(cached[1]);
+    return impulse;
+  }
+
   const decayRate = Math.log(1000) / seconds;
 
   const reflectionTimes = [0.011, 0.019, 0.031, 0.047, 0.068];
   const reflectionGains = [0.55, -0.42, 0.33, -0.26, 0.19];
-  const smoothing = clampNumber(1 - 0.92 * clampNumber(damping, 0, 1), 0.05, 1);
+  const smoothing = clampNumber(1 - 0.92 * clampedDamping, 0.05, 1);
 
   for (let channel = 0; channel < 2; channel++) {
     const data = impulse.getChannelData(channel);
@@ -175,6 +188,16 @@ export function createImpulseResponse(
       for (let i = 0; i < length; i++) data[i] *= scale;
     }
   }
+
+  // Bound cache memory by evicting the oldest entry
+  if (IMPULSE_RESPONSE_CACHE.size >= MAX_CACHED_IRS) {
+    const oldestKey = IMPULSE_RESPONSE_CACHE.keys().next().value;
+    if (oldestKey !== undefined) IMPULSE_RESPONSE_CACHE.delete(oldestKey);
+  }
+  IMPULSE_RESPONSE_CACHE.set(cacheKey, [
+    new Float32Array(impulse.getChannelData(0)),
+    new Float32Array(impulse.getChannelData(1)),
+  ]);
 
   return impulse;
 }
@@ -901,6 +924,7 @@ export async function renderProcessedAudio(
       );
     }
     report(0.94, `Encoding MP3 at ${config.mp3Bitrate} kbps…`);
+    const { encodeMp3 } = await import("./encoders");
     blob = encodeMp3(outputBuffer, config.mp3Bitrate);
     bitDepthOrBitrate = `${config.mp3Bitrate} kbps`;
     extension = "mp3";

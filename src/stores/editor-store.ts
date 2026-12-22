@@ -2,13 +2,9 @@
 
 import { create } from "zustand";
 import { getPresetById, presets } from "@/config/presets";
-import {
-  decodeAudioFile,
-  renderProcessedAudio,
-  interpretSoundPrompt,
-  type DecodedAudio,
-  type ProcessedAudioResult,
-} from "@/lib/audio-engine";
+import { decodeAudioFile, type DecodedAudio } from "@/lib/audio/decoding";
+import { renderProcessedAudio, type ProcessedAudioResult } from "@/lib/audio/renderer";
+import { interpretSoundPrompt } from "@/lib/audio/prompt-matcher";
 import type { EffectValue, EffectValues, Preset, PresetCategoryId, SavedCustomPreset } from "@/types/preset";
 import { DEFAULT_EXPORT_CONFIG, type ExportConfig, type ExportProfile } from "@/types/export";
 import { computeRenderSignature } from "@/lib/audio/dsp-plan";

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useEditorStore } from "@/stores/editor-store";
-import { estimateExportFileSize } from "@/lib/audio-engine";
+import { estimateExportFileSize } from "@/lib/audio/wav-aiff-encoders";
 import { Switch } from "@/components/ui/switch";
 import { getPresetById } from "@/config/presets";
 import {

@@ -94,7 +94,7 @@ describe("Completion Sound System", () => {
         state: "suspended",
         resume: mockResume,
       };
-      vi.stubGlobal("AudioContext", vi.fn(() => mockCtx));
+      vi.stubGlobal("AudioContext", vi.fn(function () { return mockCtx; }));
 
       primeCompletionSound();
       expect(mockResume).toHaveBeenCalledTimes(1);
@@ -138,7 +138,7 @@ describe("Completion Sound System", () => {
         resume: vi.fn().mockResolvedValue(undefined),
       };
 
-      vi.stubGlobal("AudioContext", vi.fn(() => mockCtx));
+      vi.stubGlobal("AudioContext", vi.fn(function () { return mockCtx; }));
 
       // First call should succeed
       const first = await playCompletionSound("task-token-1");
@@ -180,7 +180,7 @@ describe("Completion Sound System", () => {
         resume: vi.fn().mockResolvedValue(undefined),
       };
 
-      vi.stubGlobal("AudioContext", vi.fn(() => mockCtx));
+      vi.stubGlobal("AudioContext", vi.fn(function () { return mockCtx; }));
 
       const first = await playCompletionSound("unique-run-99");
       expect(first).toBe(true);
@@ -224,7 +224,7 @@ describe("Completion Sound System", () => {
         resume: vi.fn().mockResolvedValue(undefined),
       };
 
-      vi.stubGlobal("AudioContext", vi.fn(() => mockCtx));
+      vi.stubGlobal("AudioContext", vi.fn(function () { return mockCtx; }));
 
       const previewed = await previewCompletionSound();
       expect(previewed).toBe(true);

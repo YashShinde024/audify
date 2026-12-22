@@ -1,12 +1,41 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useRef, useState } from "react";
 import { AudioUploader } from "./audio-uploader";
-import { AudioPlayer } from "./audio-player";
-import { SoundSelector } from "./sound-selector";
-import { ProcessAndOutput } from "./process-and-output";
-import { MusicEditFacts } from "./music-facts";
 import { Skeleton } from "@/components/ui/skeleton";
+
+const AudioPlayer = dynamic(
+  () => import("./audio-player").then((m) => m.AudioPlayer),
+  {
+    ssr: false,
+    loading: () => <Skeleton className="h-44 w-full rounded-2xl border border-line bg-surface/60" />,
+  },
+);
+
+const SoundSelector = dynamic(
+  () => import("./sound-selector").then((m) => m.SoundSelector),
+  {
+    ssr: false,
+    loading: () => <Skeleton className="h-96 w-full rounded-2xl border border-line bg-surface/60" />,
+  },
+);
+
+const ProcessAndOutput = dynamic(
+  () => import("./process-and-output").then((m) => m.ProcessAndOutput),
+  {
+    ssr: false,
+    loading: () => <Skeleton className="h-96 w-full rounded-2xl border border-line bg-surface/60" />,
+  },
+);
+
+const MusicEditFacts = dynamic(
+  () => import("./music-facts").then((m) => m.MusicEditFacts),
+  {
+    ssr: false,
+    loading: () => <Skeleton className="h-24 w-full rounded-xl border border-line bg-surface/60" />,
+  },
+);
 import { Button } from "@/components/ui/button";
 import { useEditorStore } from "@/stores/editor-store";
 import { getPresetById } from "@/config/presets";
